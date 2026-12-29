@@ -102,6 +102,10 @@ go build -ldflags "-w -H=windowsgui -X main.appVersion=$ver" -o wb2api.exe ./cmd
   - `POST /v1/responses`（OpenAI Responses / Codex）
   - `POST /v1/messages`（Anthropic Messages）
   - `GET /v1/models`
+  - `GET /v1/credits`（**本 fork 添加**，别名 `GET /v1/balance`）：简洁余额查询接口，读缓存毫秒返回，用 `Authorization: Bearer <api_key>` 鉴权。支持 `?realm=cn` / `?realm=global` 只查单域。返回 `available`（可用积分）、`quota`（总额度）、`today_used`（今日已用）、`by_realm` 以及每个账号的积分/即将过期积分/到期时间/状态。例如：
+    ```bash
+    curl -H "Authorization: Bearer <api_key>" http://127.0.0.1:7863/v1/credits
+    ```
 - 本仓库为**个人自用** fork，不提供商业支持，也不面向公众提供中转额度。非官方网关存在被上游风控/限制/封号的风险，请勿使用主账号承担风险、勿公网无鉴权暴露或转售额度。
 
 ## License

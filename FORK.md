@@ -14,6 +14,7 @@
 | `cmd/server/desktop_windows.go` | 菜单小改（`trayIDAutoStart`/`trayIDAutoOpen`、`mfChecked`、两个勾选项、两个分支） | 原生托盘加入「开机自启」「自动打开面板」两个勾选项 |
 | `cmd/server/browser.go` | `openBrowserAuto` 增加 3 行检查 `autoOpenPanelAllowed()` | 关闭「自动打开面板」时启动不弹浏览器（不动 `browserAutoOpenEnabled`，上游单测不受影响） |
 | `scripts/build-windows.ps1` | 新增脚本 | 本地编译 Windows `wb2api.exe`（`-w -H=windowsgui` 并 `-X main.appVersion=<上游tag>-panel`，解决版本号显示 `dev`） |
+| `internal/server/credits_fork.go`（新增文件）+ `internal/server/handler.go` 2 行路由 | 简洁余额接口 `GET /v1/credits`（别名 `GET /v1/balance`） | `withAuth` 鉴权，复用 `creditsSummary`/`todayCreditsUsed` 口径读缓存返回（支持 `?realm=cn\|global`） |
 | `README.md` / `.gitattributes` | README 替换为精简快速上手 + `.gitattributes` 设 `README.md merge=ours` | 合并上游时不带入上游 96KB 长文 README，也不产生 README 冲突 |
 
 不依赖任何第三方新包（`golang.org/x/sys/windows/registry` 属于上游已有依赖 `x/sys`），`go.mod`/`go.sum` 与上游完全一致。

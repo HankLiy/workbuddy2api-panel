@@ -420,6 +420,9 @@ func NewHandler(cfg Config) *Handler {
 	h.mux.HandleFunc("GET /codex/models", h.withAuth(h.codexModels))
 	h.mux.HandleFunc("GET /v1/capacity", h.withAuth(h.capacity))
 	h.mux.HandleFunc("GET /status", h.withAuth(h.status))
+	// fork: 简洁余额查询接口（复用 /status 的 credits 口径，读缓存不现场打上游）
+	h.mux.HandleFunc("GET /v1/credits", h.withAuth(h.creditsBalance))
+	h.mux.HandleFunc("GET /v1/balance", h.withAuth(h.creditsBalance))
 	h.mux.HandleFunc("GET /healthz", h.healthz)
 	// 认证债务 / 代理池健康是两条独立的告警维度：用 HTTP 状态码给 Kuma 这类探活直接用，
 	// 不必依赖 JSON path 查询（不同版本面板的 JSON 断言支持不一致）。
