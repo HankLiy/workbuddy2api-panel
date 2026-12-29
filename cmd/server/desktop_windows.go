@@ -34,6 +34,7 @@ const (
 	trayIDCredits     = 3
 	trayIDToday       = 4
 	trayIDOpenAuthDir = 5
+	trayIDAutoStart   = 6
 
 	nifMessage = 0x00000001
 	nifIcon    = 0x00000002
@@ -45,6 +46,7 @@ const (
 	mfString    = 0x00000000
 	mfGrayed    = 0x00000001
 	mfDisabled  = 0x00000002
+	mfChecked   = 0x00000008
 	mfSeparator = 0x00000800
 
 	tpmRightButton = 0x0002
@@ -372,6 +374,12 @@ func showTrayMenu(st *trayState) {
 	exitText, _ := windows.UTF16PtrFromString("退出")
 	procAppendMenuW.Call(hMenu, mfString, trayIDOpenConsole, uintptr(unsafe.Pointer(openText)))
 	procAppendMenuW.Call(hMenu, mfString, trayIDOpenAuthDir, uintptr(unsafe.Pointer(dirText)))
+	autoText, _ := windows.UTF16PtrFromString("开机自启")
+	autoFlags := uintptr(mfString)
+	if autoStartEnabled() {
+		autoFlags |= mfChecked
+	}
+	procAppendMenuW.Call(hMenu, autoFlags, trayIDAutoStart, uintptr(unsafe.Pointer(autoText)))
 	procAppendMenuW.Call(hMenu, mfSeparator, 0, 0)
 	procAppendMenuW.Call(hMenu, mfString, trayIDExit, uintptr(unsafe.Pointer(exitText)))
 
@@ -396,6 +404,15 @@ func handleTrayCommand(st *trayState, cmd uint32) {
 		openBrowser(st.panelURL)
 	case trayIDOpenAuthDir:
 		openFolder(st.authDir)
+	case trayIDAutoStart:
+		enabled, err := toggleAutoStart()
+		if err != nil {
+			log.Printf("WARN: 切换开机自启失败: %v", err)
+		} else if enabled {
+			log.Printf("开机自启已开启（托盘菜单切换）")
+		} else {
+			log.Printf("开机自启已关闭（托盘菜单切换）")
+		}
 	case trayIDExit:
 		st.quit()
 	}
