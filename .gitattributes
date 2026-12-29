@@ -10,3 +10,6 @@
 # 本文件自身也钉成 LF：否则 core.autocrlf=true 的机器下次检出会把它写成 CRLF，
 # 提交时反复刷出 "LF will be replaced by CRLF" 警告（规则本身不受影响，只是噪音）。
 .gitattributes text eol=lf
+
+# fork 精简版 README 在合并上游时始终保留本地版本（需本地配置 merge.ours.driver=true，见 FORK.md）
+README.md merge=ours
