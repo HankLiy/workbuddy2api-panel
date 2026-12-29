@@ -10,9 +10,10 @@
 | 文件 | 性质 | 作用 |
 |---|---|---|
 | `FORK.md` | 新增文件 | 本说明（上游不动它，同步零冲突） |
-| `cmd/server/autostart_windows.go` | 新增文件 | 自启逻辑：读写 HKCU `...\Run` 的 `wb2api-panel` 值，通过 `%APPDATA%\workbuddy2api\wb2api-autostart.vbs` 静默拉起本进程（开机自启时不弹浏览器；手动双击 exe 仍正常打开面板） |
-| `cmd/server/desktop_windows.go` | 3 处小改（常量 `trayIDAutoStart`/`mfChecked`、菜单项 `开机自启`、点击分支） | 在原生托盘菜单加入可勾选的「开机自启」 |
-| `scripts/build-windows.ps1` | 新增脚本 | 本地编译 Windows `wb2api.exe`（`-ldflags "-w -H=windowsgui"`，`-H=windowsgui` 无黑窗；不带 `-s` 以减少杀软误报） |
+| `cmd/server/autostart_windows.go` / `autostart_other.go` | 新增文件 | ①「开机自启」：读写 HKCU `...\Run` 的 `wb2api-panel` 值，通过 `%APPDATA%\workbuddy2api\wb2api-autostart.vbs` 拉起本进程（固定 CWD 和绝对 `-config`）；②「自动打开面板」：读写 `HKCU\Software\workbuddy2api` 的 DWORD `NoBrowserAutoOpen`（默认 0=开，1=关）。不依赖任何环境变量 |
+| `cmd/server/desktop_windows.go` | 菜单小改（`trayIDAutoStart`/`trayIDAutoOpen`、`mfChecked`、两个勾选项、两个分支） | 原生托盘加入「开机自启」「自动打开面板」两个勾选项 |
+| `cmd/server/browser.go` | `openBrowserAuto` 增加 3 行检查 `autoOpenPanelAllowed()` | 关闭「自动打开面板」时启动不弹浏览器（不动 `browserAutoOpenEnabled`，上游单测不受影响） |
+| `scripts/build-windows.ps1` | 新增脚本 | 本地编译 Windows `wb2api.exe`（`-w -H=windowsgui` 并 `-X main.appVersion=<上游tag>-panel`，解决版本号显示 `dev`） |
 | `README.md` / `.gitattributes` | README 替换为精简快速上手 + `.gitattributes` 设 `README.md merge=ours` | 合并上游时不带入上游 96KB 长文 README，也不产生 README 冲突 |
 
 不依赖任何第三方新包（`golang.org/x/sys/windows/registry` 属于上游已有依赖 `x/sys`），`go.mod`/`go.sum` 与上游完全一致。
@@ -50,7 +51,8 @@ git push origin main
 
 ## 本机部署（Windows）
 
-- 目录：`D:\App\wb2api`，主程序 `wb2api.exe`（自带托盘 + 自启开关补丁）。
+- 目录：`D:\App\wb2api`，主程序 `wb2api.exe`（自带托盘 + 自启/自动弹面板开关补丁）。
 - `config.json` 中 `auth_dir = D:/App/wb2api/auths`、`state_file = D:/App/wb2api/data/state.json`（绝对路径，原地读旧账号，不迁往 `%APPDATA%`）。
-- 开机自启：由托盘右键菜单的「开机自启」控制（对应注册表 `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` 的 `wb2api-panel` 值）。
-- 未设置任何持久用户/系统环境变量。
+- 开机自启：由托盘右键菜单的「开机自启」控制（`HKCU\...\Run` 的 `wb2api-panel` 值）。本机当前为开启。
+- 自动打开面板：由托盘右键菜单的「自动打开面板」控制（`HKCU\Software\workbuddy2api` 的 `NoBrowserAutoOpen` DWORD）。默认开启；**本机已按用户要求设为关闭（`NoBrowserAutoOpen=1`）**。
+- 未设置任何持久用户/系统环境变量；开机自启 VBS 中也不再设 `WB2A_NO_BROWSER`。

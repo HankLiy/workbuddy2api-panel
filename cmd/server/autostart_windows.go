@@ -11,9 +11,9 @@ import (
 	"golang.org/x/sys/windows/registry"
 )
 
-// fork 自有补丁：托盘菜单「开机自启」开关（只读写当前用户的 Run 键，不动系统/用户环境变量）。
-// 通过独立的 %APPDATA%\workbuddy2api\wb2api-autostart.vbs 静默拉起本进程，
-// 保证开机登录时：1) 工作目录正确且 -config 指向绝对路径；2) 本次进程不自动弹浏览器标签页。
+// fork 自有补丁：托盘菜单「开机自启」「自动打开面板」开关（只读写当前用户注册表，不动系统/用户环境变量）。
+// 开机自启通过独立的 %APPDATA%\workbuddy2api\wb2api-autostart.vbs 静默拉起本进程，
+// 固定工作目录并传绝对路径 -config；是否自动弹面板统一由注册表开关 autoOpenPanelAllowed 控制。
 
 const (
 	autoStartRunKey   = `Software\Microsoft\Windows\CurrentVersion\Run`
@@ -82,7 +82,6 @@ func enableAutoStart() error {
 	content := strings.Join([]string{
 		`Set sh = CreateObject("WScript.Shell")`,
 		`sh.CurrentDirectory = ` + vbsQuote(exeDir),
-		`sh.Environment("PROCESS")("WB2A_NO_BROWSER") = "1"`,
 		`sh.Run ` + vbsQuote(`"`+exePath+`" -config "`+cfgPath+`"`) + `, 0, False`,
 	}, "\r\n") + "\r\n"
 	if err := os.WriteFile(vbsPath, []byte(content), 0o600); err != nil {
@@ -117,4 +116,41 @@ func toggleAutoStart() (bool, error) {
 		return false, disableAutoStart()
 	}
 	return true, enableAutoStart()
+}
+
+// 「自动打开面板」开关：默认开启；HKCU\Software\workbuddy2api 的 DWORD NoBrowserAutoOpen=1 表示关闭。
+const (
+	autoOpenRegKey   = `Software\workbuddy2api`
+	autoOpenRegValue = "NoBrowserAutoOpen"
+)
+
+func autoOpenPanelAllowed() bool {
+	key, err := registry.OpenKey(registry.CURRENT_USER, autoOpenRegKey, registry.QUERY_VALUE)
+	if err != nil {
+		return true
+	}
+	defer key.Close()
+	v, _, err := key.GetIntegerValue(autoOpenRegValue)
+	if err != nil {
+		return true
+	}
+	return v == 0
+}
+
+func setAutoOpenPanelAllowed(allowed bool) error {
+	key, _, err := registry.CreateKey(registry.CURRENT_USER, autoOpenRegKey, registry.SET_VALUE)
+	if err != nil {
+		return err
+	}
+	defer key.Close()
+	var dword uint32 = 0
+	if !allowed {
+		dword = 1
+	}
+	return key.SetDWordValue(autoOpenRegValue, dword)
+}
+
+func toggleAutoOpenPanel() (bool, error) {
+	next := !autoOpenPanelAllowed()
+	return next, setAutoOpenPanelAllowed(next)
 }

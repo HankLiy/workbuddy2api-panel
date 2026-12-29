@@ -35,6 +35,7 @@ const (
 	trayIDToday       = 4
 	trayIDOpenAuthDir = 5
 	trayIDAutoStart   = 6
+	trayIDAutoOpen    = 7
 
 	nifMessage = 0x00000001
 	nifIcon    = 0x00000002
@@ -380,6 +381,12 @@ func showTrayMenu(st *trayState) {
 		autoFlags |= mfChecked
 	}
 	procAppendMenuW.Call(hMenu, autoFlags, trayIDAutoStart, uintptr(unsafe.Pointer(autoText)))
+	openAutoText, _ := windows.UTF16PtrFromString("自动打开面板")
+	openAutoFlags := uintptr(mfString)
+	if autoOpenPanelAllowed() {
+		openAutoFlags |= mfChecked
+	}
+	procAppendMenuW.Call(hMenu, openAutoFlags, trayIDAutoOpen, uintptr(unsafe.Pointer(openAutoText)))
 	procAppendMenuW.Call(hMenu, mfSeparator, 0, 0)
 	procAppendMenuW.Call(hMenu, mfString, trayIDExit, uintptr(unsafe.Pointer(exitText)))
 
@@ -412,6 +419,15 @@ func handleTrayCommand(st *trayState, cmd uint32) {
 			log.Printf("开机自启已开启（托盘菜单切换）")
 		} else {
 			log.Printf("开机自启已关闭（托盘菜单切换）")
+		}
+	case trayIDAutoOpen:
+		enabled, err := toggleAutoOpenPanel()
+		if err != nil {
+			log.Printf("WARN: 切换自动打开面板失败: %v", err)
+		} else if enabled {
+			log.Printf("自动打开面板已开启（下次启动生效）")
+		} else {
+			log.Printf("自动打开面板已关闭（下次启动生效）")
 		}
 	case trayIDExit:
 		st.quit()

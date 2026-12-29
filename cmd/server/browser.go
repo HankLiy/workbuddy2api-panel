@@ -31,6 +31,9 @@ func browserAutoOpenEnabled(goos string) bool {
 // openBrowserAuto 是启动路径专用的自动开闸入口；托盘双击 / 「打开控制台」这类
 // 用户显式点击走 openBrowser——WB2A_NO_BROWSER 只关自动打开，不该让点了没反应。
 func openBrowserAuto(rawURL string) {
+	if !autoOpenPanelAllowed() {
+		return
+	}
 	if !browserAutoOpenEnabled(runtime.GOOS) {
 		return
 	}

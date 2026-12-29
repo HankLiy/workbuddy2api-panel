@@ -4,7 +4,7 @@
 
 本仓库基于持续维护的上游 **[misakano7545/workbuddy2api-panel](https://github.com/misakano7545/workbuddy2api-panel)**（原始链路：`Sliverkiss/workbuddy2api` → `linguo2625469/workbuddy2api-panel` → `misakano7545`）。
 
-本 fork 与上游的差别很小：仅在 Windows 托盘菜单里多一个 **「开机自启」勾选项**，其余全部跟随上游。
+本 fork 与上游的差别很小：在 Windows 托盘菜单里多了两个勾选项——**「开机自启」**与**「自动打开面板」**（默认开），其余全部跟随上游。
 
 ---
 
@@ -20,9 +20,10 @@
 - **方式 B：用带「托盘开机自启」补丁的版本（自行编译，1 分钟即可）**
   本机装好 Go **1.26.10 或以上**（无需配置第三方依赖），克隆本仓库后在仓库根目录执行：
   ```powershell
-  # 方法 1：直接 go build（产物在当前目录 wb2api.exe）
+  # 方法 1：直接 go build（产物在当前目录 wb2api.exe，注入版本号）
   $env:CGO_ENABLED = "0"
-  go build -ldflags "-w -H=windowsgui" -o wb2api.exe ./cmd/server
+  $ver = "$(git describe --tags --abbrev=0)-panel"
+  go build -ldflags "-w -H=windowsgui -X main.appVersion=$ver" -o wb2api.exe ./cmd/server
 
   # 方法 2：运行脚本（产物在 dist\wb2api.exe）
   powershell -ExecutionPolicy Bypass -File scripts/build-windows.ps1
@@ -66,7 +67,8 @@ requires_openai_auth = true
 
 - 剩余积分 / 今日消耗积分
 - 打开控制台 / 打开账号目录
-- **开机自启**（本 fork 添加）：打勾即开启，取消打勾即关闭。开启后每次登录 Windows 会静默启动网关（不弹浏览器标签页），凭证与数据仍读当前程序目录。
+- **开机自启**（本 fork 添加）：打勾即开启，取消打勾即关闭。开启后每次登录 Windows 会静默启动网关（不带黑窗），凭证与数据仍读当前程序目录。
+- **自动打开面板**（本 fork 添加，**默认开启**）：控制每次启动进程时是否自动弹出浏览器打开管理面板。关掉后即使启动网关也不会弹网页，想看面板时点「打开控制台」即可。（下次启动进程时生效；开关状态存在当前用户注册表 `HKCU\Software\workbuddy2api` 下，不改系统/用户环境变量。）
 - 退出（优雅停机并保存状态）
 
 ---
@@ -81,7 +83,8 @@ git fetch --no-tags upstream main
 git merge upstream/main        # 若冲突主要在 desktop_windows.go，保留 trayIDAutoStart 那几行即可
 
 $env:CGO_ENABLED = "0"
-go build -ldflags "-w -H=windowsgui" -o wb2api.exe ./cmd/server
+$ver = "$(git describe --tags --abbrev=0)-panel"
+go build -ldflags "-w -H=windowsgui -X main.appVersion=$ver" -o wb2api.exe ./cmd/server
 ```
 
 然后在托盘菜单点「退出」停掉旧进程，用新生成的 `wb2api.exe` 覆盖部署目录里的同名文件，再双击启动。
